@@ -1,0 +1,3 @@
+Completed: reviewed the project, restarted and re-ran the full notebook, and added an evaluation measuring hit rate@10 for my recommender against a popularity baseline (20.89% vs 3.16% on 474 customers).
+Challenges: the similarity matrix was built on all data, so the evaluation is slightly optimistic. Also, the dataset has no ratings, so I used purchase history as implicit feedback.
+Next: rebuild the similarity on training data only for a fairer test, add recommend_for_customer(), move the code into src/recommender.py, and add a small Streamlit demo.
