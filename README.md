@@ -19,3 +19,6 @@ Open `notebooks/01_exploration.ipynb` and run all cells.
 - Evaluate with precision@k
 - Hybrid model using product descriptions
 - Streamlit demo
+
+## Results
+Hit rate@10 on 474 customers: model 20.89% vs popularity baseline 3.16%.
