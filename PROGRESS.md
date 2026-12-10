@@ -1,3 +1,3 @@
-Completed: reviewed the project, restarted and re-ran the full notebook, and added an evaluation measuring hit rate@10 for my recommender against a popularity baseline (20.89% vs 3.16% on 474 customers).
-Challenges: the similarity matrix was built on all data, so the evaluation is slightly optimistic. Also, the dataset has no ratings, so I used purchase history as implicit feedback.
-Next: rebuild the similarity on training data only for a fairer test, add recommend_for_customer(), move the code into src/recommender.py, and add a small Streamlit demo.
+Completed: restarted and re-ran the notebook, added the hit rate@10 evaluation (20.89% vs 3.16% on 474 customers), refactored the logic into src/recommender.py, built a Streamlit app with product-based and customer-based recommendations, and added a README with results and screenshots.
+Challenges: the dataset has no ratings, so I used purchase history as implicit feedback. The similarity matrix takes about 17 seconds to build, so I cached it in the app. The evaluation is slightly optimistic because the similarity uses all data.
+Next: rebuild the similarity on training data only for a fair evaluation, add a matrix factorization model and compare models, and deploy the app online.
