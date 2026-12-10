@@ -22,3 +22,7 @@ Open `notebooks/01_exploration.ipynb` and run all cells.
 
 ## Results
 Hit rate@10 on 474 customers: model 20.89% vs popularity baseline 3.16%.
+
+## Run the app
+pip install -r requirements.txt
+streamlit run app.py
