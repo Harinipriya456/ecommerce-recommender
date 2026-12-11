@@ -1,0 +1,31 @@
+import numpy as np
+
+
+def leave_one_out_split(matrix, n_customers=1000, min_items=5, seed=42):
+    """Hide one purchase for a sample of customers. Returns (train_matrix, hidden)."""
+    rng = np.random.default_rng(seed)
+    counts = matrix.sum(axis=1)
+    eligible = counts[counts >= min_items].index          # need enough history to test
+    sample = rng.choice(eligible, size=min(n_customers, len(eligible)), replace=False)
+
+    train = matrix.copy()
+    hidden = {}
+    for cust in sample:
+        bought = matrix.columns[matrix.loc[cust] == 1]
+        item = bought[rng.integers(len(bought))]
+        train.loc[cust, item] = 0                          # remove it from training data
+        hidden[cust] = item
+    return train, hidden
+
+
+def hit_rate_at_k(train, hidden, item_sim, k=10):
+    """Share of customers whose hidden item appears in the top k. Returns (model, popularity)."""
+    popularity = train.sum().sort_values(ascending=False)
+    model_hits = pop_hits = 0
+    for cust, item in hidden.items():
+        known = train.columns[train.loc[cust] == 1]
+        scores = item_sim[known].sum(axis=1).drop(known)
+        model_hits += item in scores.nlargest(k).index
+        pop_hits += item in popularity.drop(known).head(k).index
+    n = len(hidden)
+    return model_hits / n, pop_hits / n
