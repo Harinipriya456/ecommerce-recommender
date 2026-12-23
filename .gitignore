@@ -2,3 +2,10 @@ data/*.csv
 __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
+Lib/
+Scripts/
+etc/
+share/
+Include/
+pyvenv.cfg
+.pytest_cache/
