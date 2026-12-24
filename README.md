@@ -1,49 +1,80 @@
-# E-commerce Product Recommender
+# E-commerce Product Recommendation System
 
-Item-based collaborative filtering recommender built on the Online Retail dataset, with a Streamlit demo app.
+An intelligent e-commerce product recommendation system built using Python and the Online Retail dataset. The project uses collaborative filtering and matrix factorization techniques to generate personalised product recommendations based on customer purchasing behaviour.
 
-## Dataset
-Online Retail dataset from Kaggle. Download `online_retail.csv` and place it at `data/online_retail.csv` (the file is git-ignored because of its size).
+## 1. Project Overview
 
-The dataset has no ratings, so purchases are used as implicit feedback.
+This project recommends products that customers may be interested in based on their previous purchases.
 
-## Approach
-1. Clean the data: remove rows with no CustomerID, cancelled orders, invalid quantities and prices, and duplicates
-2. Build a customer x product purchase matrix (1 = bought, 0 = not bought)
-3. Compute product similarity with cosine similarity
-4. `similar_products()` finds products often bought by the same customers
-5. `recommend_for_customer()` suggests products a customer has not bought yet, based on what they have bought
+Since the dataset does not contain explicit product ratings, purchase history is used as implicit feedback.
 
-## Results
-Hit rate@10 with a fair train/test split: one purchase hidden per customer (1,000 customers), similarity built on training data only.
+The application provides three recommendation approaches:
 
-| Model | Hit rate@10 |
-|---|---|
-| Popularity baseline | 3.60% |
-| Item-based collaborative filtering | 16.30% |
+- Popularity-Based Recommendation
+- Item-Based Collaborative Filtering
+- Matrix Factorization using Truncated SVD
 
-## Project structure
-```
-app.py                  Streamlit demo
-src/recommender.py      Cleaning, matrix, similarity, recommendations
-src/evaluate.py         Train/test split and hit rate@k
-tests/                  Unit tests
-notebooks/              Exploration and evaluation
-```
+An interactive Streamlit dashboard allows users to explore similar products, generate personalised recommendations and compare model performance.
 
-## Setup
-```
-pip install -r requirements.txt
-python -m streamlit run app.py
-python -m pytest
-```
+## 2. Technologies Used
 
-## Limitations
-- No ratings in the data, so purchases are treated as implicit feedback
-- Customers with very few purchases get less reliable recommendations (cold start)
-- Products with no purchase history cannot be recommended
+- Python
+- Pandas and NumPy
+- Scikit-learn
+- Streamlit
+- Matplotlib
+- Pytest
 
-## Next steps
-- Add matrix factorization and compare it with item-based CF
-- Hybrid model using product descriptions for new products
-- Deploy the app online
+## 3. Dataset
+
+**Online Retail Dataset**
+
+The dataset contains transaction information, including customer IDs, product descriptions, quantities, invoice details and prices.
+
+Place the downloaded dataset at:
+
+`data/Online_Retail.csv`
+
+The dataset is not included in the GitHub repository because of its size.
+
+### Data Preprocessing
+
+- Removed records with missing customer IDs.
+- Removed cancelled transactions.
+- Removed invalid quantities and prices.
+- Removed duplicate records.
+- Prepared customer and product identifiers.
+- Generated a customer-product purchase matrix.
+
+## 4. Recommendation Algorithms
+
+### 4.1 Item-Based Collaborative Filtering
+
+- Creates a customer-product purchase matrix.
+- Calculates product similarity using cosine similarity.
+- Identifies products frequently purchased together.
+- Generates recommendations based on similar products.
+- Excludes products already purchased by the customer.
+
+### 4.2 Matrix Factorization using Truncated SVD
+
+- Decomposes the customer-product matrix into latent factors.
+- Identifies hidden relationships between customers and products.
+- Generates customer-product recommendation scores.
+- Recommends products that customers have not previously purchased.
+
+### 4.3 Popularity-Based Baseline
+
+Uses frequently purchased products to establish a baseline for evaluating recommendation performance.
+
+## 5. Model Evaluation
+
+The project uses a leave-one-out evaluation strategy.
+
+One purchase is hidden for each selected customer. The models attempt to recommend the hidden product using the remaining purchase history.
+
+**Evaluation configuration:**
+- Customers evaluated: 1,000
+- Hidden purchases: One per selected customer
+- Evaluation metric: Hit Rate @ K
+- Models

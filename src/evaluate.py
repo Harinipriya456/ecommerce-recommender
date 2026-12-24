@@ -30,3 +30,40 @@ def hit_rate_at_k(train, hidden, item_sim, k=10):
     n = len(hidden)
 
     return model_hits / n, pop_hits / n
+
+
+def hit_rate_at_k_svd(train, hidden, svd_scores, k=10):
+    """
+    Evaluate SVD recommendations using hidden purchases.
+    Returns SVD hit rate and popularity baseline hit rate.
+    """
+
+    popularity = train.sum().sort_values(ascending=False)
+
+    svd_hits = 0
+    pop_hits = 0
+
+    for cust, item in hidden.items():
+
+        # Products already purchased by the customer
+        known = train.columns[train.loc[cust] == 1]
+
+        # SVD scores for products not yet purchased
+        scores = svd_scores.loc[cust].drop(known, errors="ignore")
+
+        # Top K SVD recommendations
+        top_svd = scores.nlargest(k).index
+
+        # Top K popularity recommendations
+        top_pop = popularity.drop(known, errors="ignore").head(k).index
+
+        # Check whether hidden product was recommended
+        svd_hits += item in top_svd
+        pop_hits += item in top_pop
+
+    total = len(hidden)
+
+    if total == 0:
+        return 0.0, 0.0
+
+    return svd_hits / total, pop_hits / total
