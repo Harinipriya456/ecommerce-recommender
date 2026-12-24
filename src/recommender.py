@@ -1,4 +1,5 @@
 import pandas as pd
+from sklearn.decomposition import TruncatedSVD
 from sklearn.metrics.pairwise import cosine_similarity
 
 
@@ -46,4 +47,21 @@ def recommend_for_customer(matrix, item_sim, names, customer_id, n=5):
     bought_items = matrix.columns[matrix.loc[customer_id] == 1]
     scores = item_sim[bought_items].sum(axis=1).drop(bought_items)
     top = scores.sort_values(ascending=False).head(n)
+    return pd.DataFrame({"product": names[top.index], "score": top.round(2)})
+
+
+# --- Matrix factorization model ---
+
+def build_svd_scores(matrix, n_components=50, seed=42):
+    """Matrix factorization: a score for every customer-product pair."""
+    svd = TruncatedSVD(n_components=n_components, random_state=seed)
+    customer_factors = svd.fit_transform(matrix.values)      # customers x factors
+    scores = customer_factors @ svd.components_              # rebuild customers x products
+    return pd.DataFrame(scores.astype("float32"), index=matrix.index, columns=matrix.columns)
+
+
+def recommend_for_customer_svd(matrix, svd_scores, names, customer_id, n=5):
+    """Recommend unbought products with the highest factorization score."""
+    bought = matrix.columns[matrix.loc[customer_id] == 1]
+    top = svd_scores.loc[customer_id].drop(bought).nlargest(n)
     return pd.DataFrame({"product": names[top.index], "score": top.round(2)})

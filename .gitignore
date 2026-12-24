@@ -7,5 +7,4 @@ Scripts/
 etc/
 share/
 Include/
-pyvenv.cfg
 .pytest_cache/

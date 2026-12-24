@@ -28,4 +28,5 @@ def hit_rate_at_k(train, hidden, item_sim, k=10):
         model_hits += item in scores.nlargest(k).index
         pop_hits += item in popularity.drop(known).head(k).index
     n = len(hidden)
+
     return model_hits / n, pop_hits / n
