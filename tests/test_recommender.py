@@ -9,7 +9,8 @@ from src.recommender import (
     popular_products,
     search_products,
 )
-from src.evaluate import precision_at_k
+from src.evaluate import precision_at_k, recall_at_k
+from src.recommender import recommend_for_customer_hybrid
 
 
 def make_df():
@@ -59,3 +60,20 @@ def test_precision_at_k():
     scores = pd.Series({"A": 9, "B": 3, "C": 2, "D": 1})
     result = precision_at_k(train, {"1": {"B", "D"}}, lambda c, k: scores, k=2)
     assert result == 0.5                  # top 2 are B and C, one is hidden
+
+
+def test_recall_at_k():
+    train = pd.DataFrame([[1, 0, 0, 0]], index=["1"], columns=list("ABCD"))
+    scores = pd.Series({"A": 9, "B": 3, "C": 2, "D": 1})
+    result = recall_at_k(train, {"1": {"B", "C", "D"}}, lambda c, k: scores, k=2)
+    assert abs(result - 2 / 3) < 1e-9     # B and C found, D missed
+
+
+def test_hybrid_excludes_bought_items():
+    matrix = build_matrix(make_df())
+    names = pd.Series({"A": "item a", "B": "item b"})
+    recs = recommend_for_customer_hybrid(
+        matrix, build_similarity(matrix),
+        build_svd_scores(matrix, n_components=1), names, "3"
+    )
+    assert list(recs["product"]) == ["item b"]

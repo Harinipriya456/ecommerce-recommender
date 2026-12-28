@@ -13,6 +13,7 @@ from src.recommender import (
     recommend_for_customer_svd,
     popular_products,
     search_products,
+    recommend_for_customer_hybrid,
 )
 
 
@@ -409,7 +410,7 @@ if st.session_state["page"] == "🏠 Dashboard":
 
     col3.metric("Total Transactions", f"{len(df):,}")
 
-    col4.metric("ML Models", "02")
+    col4.metric("ML Models", "03")
 
     st.divider()
 
@@ -640,7 +641,8 @@ elif st.session_state["page"] == "👤 Customer Insights":
             "Choose Recommendation Model",
             [
                 "Item-Based Collaborative Filtering",
-                "SVD Matrix Factorization"
+                "SVD Matrix Factorization",
+                "Hybrid (Item + SVD)"
             ],
             horizontal=True
         )
@@ -692,6 +694,17 @@ elif st.session_state["page"] == "👤 Customer Insights":
                 recommendations = recommend_for_customer(
                     matrix,
                     item_sim,
+                    names,
+                    customer,
+                    n
+                )
+
+            elif model_choice == "Hybrid (Item + SVD)":
+
+                recommendations = recommend_for_customer_hybrid(
+                    matrix,
+                    item_sim,
+                    svd_scores,
                     names,
                     customer,
                     n
@@ -830,11 +843,12 @@ elif st.session_state["page"] == "📊 Model Analytics":
 
                 if precision_path.exists():
 
-                    st.subheader("Precision @ K")
+                    st.subheader("Precision and Recall @ K")
 
                     st.write(
-                        "Share of recommended products that were hidden "
-                        "purchases, with 3 purchases hidden per customer."
+                        "Precision: share of recommendations that were hidden purchases. "
+                        "Recall: share of hidden purchases that were found. "
+                        "3 purchases are hidden per customer."
                     )
 
                     st.dataframe(
@@ -873,7 +887,7 @@ elif st.session_state["page"] == "📊 Model Analytics":
 
                 st.caption(
                     "Evaluation uses the same train-test split "
-                    "for all three models, with one hidden purchase "
+                    "for all models, with one hidden purchase "
                     "for each of 1,000 customers."
                 )
 

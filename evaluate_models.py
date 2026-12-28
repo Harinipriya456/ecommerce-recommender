@@ -4,7 +4,8 @@ from src.recommender import (
     load_and_clean,
     build_matrix,
     build_similarity,
-    build_svd_scores
+    build_svd_scores,
+    hybrid_scores
 )
 
 from src.evaluate import (
@@ -12,7 +13,8 @@ from src.evaluate import (
     hit_rate_at_k,
     hit_rate_at_k_svd,
     holdout_split,
-    precision_at_k
+    precision_at_k,
+    recall_at_k
 )
 
 
@@ -90,22 +92,39 @@ svd_hr10, _ = hit_rate_at_k_svd(
 )
 
 
+def hybrid_scorer(sim, svd):
+    return lambda cust, known: hybrid_scores(
+        sim[known].sum(axis=1).drop(known),
+        svd.loc[cust].drop(known)
+    )
+
+
+one_hidden = {cust: {item} for cust, item in hidden.items()}
+
+hybrid_hr5 = recall_at_k(train, one_hidden, hybrid_scorer(item_sim, svd_scores), k=5)
+
+hybrid_hr10 = recall_at_k(train, one_hidden, hybrid_scorer(item_sim, svd_scores), k=10)
+
+
 # 8. Compare all models
 results = pd.DataFrame({
     "Model": [
         "Popularity Baseline",
         "Item-Based Collaborative Filtering",
-        "SVD Matrix Factorization"
+        "SVD Matrix Factorization",
+        "Hybrid (Item + SVD)"
     ],
     "Hit Rate @ 5": [
         popularity_hr5,
         cf_hr5,
-        svd_hr5
+        svd_hr5,
+        hybrid_hr5
     ],
     "Hit Rate @ 10": [
         popularity_hr10,
         cf_hr10,
-        svd_hr10
+        svd_hr10,
+        hybrid_hr10
     ]
 })
 
@@ -123,7 +142,7 @@ print("\nResults saved to model_comparison.csv")
 
 
 # 9. Precision@K: hide 3 purchases per customer and rebuild the models
-print("\nEvaluating Precision@K...")
+print("\nEvaluating Precision@K and Recall@K...")
 
 p_train, p_hidden = holdout_split(matrix, n_customers=1000, n_hidden=3, seed=42)
 
@@ -140,14 +159,17 @@ popularity = p_train.sum()
 scorers = {
     "Popularity Baseline": lambda cust, known: popularity,
     "Item-Based Collaborative Filtering": lambda cust, known: p_sim[known].sum(axis=1),
-    "SVD Matrix Factorization": lambda cust, known: p_svd.loc[cust]
+    "SVD Matrix Factorization": lambda cust, known: p_svd.loc[cust],
+    "Hybrid (Item + SVD)": hybrid_scorer(p_sim, p_svd)
 }
 
 precision = pd.DataFrame([
     {
         "Model": name,
         "Precision @ 5": precision_at_k(p_train, p_hidden, fn, k=5) * 100,
-        "Precision @ 10": precision_at_k(p_train, p_hidden, fn, k=10) * 100
+        "Precision @ 10": precision_at_k(p_train, p_hidden, fn, k=10) * 100,
+        "Recall @ 5": recall_at_k(p_train, p_hidden, fn, k=5) * 100,
+        "Recall @ 10": recall_at_k(p_train, p_hidden, fn, k=10) * 100
     }
     for name, fn in scorers.items()
 ])

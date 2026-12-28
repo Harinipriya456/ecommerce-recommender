@@ -11,8 +11,9 @@ Three recommendation approaches are compared:
 - Popularity-Based Recommendation (evaluation baseline)
 - Item-Based Collaborative Filtering
 - Matrix Factorization using Truncated SVD
+- Hybrid of item-based filtering and SVD
 
-The Streamlit dashboard offers item-based collaborative filtering and SVD for generating recommendations.
+The Streamlit dashboard offers item-based collaborative filtering, SVD and a hybrid for generating recommendations.
 
 ## 2. Application Features
 
@@ -124,12 +125,26 @@ The project uses a leave-one-out strategy. One purchase is hidden for each selec
 | Popularity Baseline | 1.7% | 3.6% |
 | Item-Based Collaborative Filtering | 12.2% | 16.3% |
 | Truncated SVD | 11.7% | 18.3% |
+| Hybrid (Item + SVD) | 13.1% | 20.0% |
 
-Item-based filtering performs slightly better at K=5, while SVD performs better at K=10. Both are well above the popularity baseline.
+The hybrid scored highest at both K=5 and K=10 on this train-test split, and all three personalised models are well above the popularity baseline.
 
-### Precision@K
+### Precision@K and Recall@K
 
-A second test hides 3 purchases per customer and measures the share of the top K recommendations that are among them. Running `python evaluate_models.py` saves the results to `precision_comparison.csv`, shown on the Model Analytics page.
+A second test hides 3 purchases per customer and measures Precision@K (share of the top K that are hidden purchases) and Recall@K (share of the hidden purchases found in the top K). Running `python evaluate_models.py` saves the results to `precision_comparison.csv`, shown on the Model Analytics page.
+
+### Hybrid Model
+
+Each model's scores are scaled to 0-1 and averaged with equal weight. Run `python evaluate_models.py` to compare it with the other models.
+
+### Precision and Recall Results
+
+| Model | Precision @ 5 | Precision @ 10 | Recall @ 5 | Recall @ 10 |
+|---|---|---|---|---|
+| Popularity Baseline | 1.16% | 1.08% | 1.93% | 3.60% |
+| Item-Based Collaborative Filtering | 5.98% | 4.22% | 9.97% | 14.07% |
+| SVD Matrix Factorization | 6.92% | 5.22% | 11.53% | 17.40% |
+| Hybrid (Item + SVD) | 7.32% | 5.48% | 12.20% | 18.27% |
 
 ## 9. Testing
 
@@ -141,4 +156,4 @@ pytest
 
 - New customers get popular products rather than personalised ones; new products with no purchases cannot be recommended.
 - Recommendations are less reliable for customers with very few purchases.
-- Possible improvements: a hybrid model using product descriptions, and more evaluation metrics such as Recall@K.
+- Possible improvements: a hybrid model using product descriptions, and tuning the hybrid weight on a separate validation split.

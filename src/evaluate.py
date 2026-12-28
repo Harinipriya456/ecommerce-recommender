@@ -96,3 +96,13 @@ def precision_at_k(train, hidden, score_fn, k=10):
         top = score_fn(cust, known).drop(known, errors="ignore").nlargest(k).index
         total += len(items.intersection(top)) / k
     return total / len(hidden) if hidden else 0.0
+
+
+def recall_at_k(train, hidden, score_fn, k=10):
+    """Average share of the hidden purchases that appear in the top k."""
+    total = 0.0
+    for cust, items in hidden.items():
+        known = train.columns[train.loc[cust] == 1]
+        top = score_fn(cust, known).drop(known, errors="ignore").nlargest(k).index
+        total += len(items.intersection(top)) / len(items)
+    return total / len(hidden) if hidden else 0.0

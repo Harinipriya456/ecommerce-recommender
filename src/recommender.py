@@ -81,3 +81,25 @@ def search_products(labels, query):
     """Labels containing every word of the query, ignoring case."""
     words = query.lower().split()
     return [label for label in labels if all(w in label.lower() for w in words)]
+
+
+# --- Hybrid model: item similarity + SVD ---
+
+def _rescale(scores):
+    """Scale scores to 0-1 so two models can be combined fairly."""
+    spread = scores.max() - scores.min()
+    return (scores - scores.min()) / spread if spread > 0 else scores * 0.0
+
+
+def hybrid_scores(item_scores, svd_row, weight=0.5):
+    """Weighted mix of both models. weight is the share given to item similarity."""
+    return weight * _rescale(item_scores) + (1 - weight) * _rescale(svd_row)
+
+
+def recommend_for_customer_hybrid(matrix, item_sim, svd_scores, names, customer_id, n=5):
+    """Recommend unbought products using both models together."""
+    bought = matrix.columns[matrix.loc[customer_id] == 1]
+    item_scores = item_sim[bought].sum(axis=1).drop(bought)
+    svd_row = svd_scores.loc[customer_id].drop(bought)
+    top = hybrid_scores(item_scores, svd_row).nlargest(n)
+    return pd.DataFrame({"product": names[top.index], "score": top.round(2)})

@@ -2,3 +2,4 @@ Model,Hit Rate @ 5,Hit Rate @ 10
 Popularity Baseline,1.7000000000000002,3.5999999999999996
 Item-Based Collaborative Filtering,12.2,16.3
 SVD Matrix Factorization,11.700000000000001,18.3
+Hybrid (Item + SVD),13.100000000000001,20.0
