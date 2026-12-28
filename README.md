@@ -39,10 +39,16 @@ ecommerce-recommender/
 ├── app.py                  # Streamlit dashboard
 ├── evaluate_models.py      # Model evaluation
 ├── model_comparison.csv    # Evaluation results
+├── visualize_results.py    # Result charts
+├── requirements.txt
+├── PROGRESS.md
+├── notebooks/              # Data exploration
+├── tests/                  # Unit tests
 ├── data/
 │   └── Online_Retail.csv   # Not included in the repository
 └── src/
-    └── recommender.py      # Data cleaning and recommendation logic
+    ├── recommender.py      # Data cleaning and recommendation logic
+    └── evaluate.py         # Train-test split and Hit Rate
 ```
 
 ## 5. Dataset
@@ -71,6 +77,7 @@ venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
+pip install matplotlib pytest   # for charts and tests
 
 # Evaluate the models (creates model_comparison.csv)
 python evaluate_models.py
@@ -114,9 +121,11 @@ The project uses a leave-one-out strategy. One purchase is hidden for each selec
 
 | Model | Hit Rate @ 5 | Hit Rate @ 10 |
 |---|---|---|
-| Popularity-Based | TODO | TODO |
-| Item-Based Collaborative Filtering | TODO | TODO |
-| Truncated SVD | TODO | TODO |
+| Popularity Baseline | 1.7% | 3.6% |
+| Item-Based Collaborative Filtering | 12.2% | 16.3% |
+| Truncated SVD | 11.7% | 18.3% |
+
+Item-based filtering performs slightly better at K=5, while SVD performs better at K=10. Both are well above the popularity baseline.
 
 ## 9. Testing
 
