@@ -1,22 +1,29 @@
-# E-commerce Product Recommendation System
+# ShopSense: E-commerce Product Recommendation System
 
-An intelligent e-commerce product recommendation system built using Python and the Online Retail dataset. The project uses collaborative filtering and matrix factorization techniques to generate personalised product recommendations based on customer purchasing behaviour.
+ShopSense is a product recommendation system built with Python and the Online Retail dataset. It uses collaborative filtering and matrix factorization to recommend products based on customer purchasing behaviour.
 
 ## 1. Project Overview
 
-This project recommends products that customers may be interested in based on their previous purchases.
+This project recommends products that customers may be interested in, based on their previous purchases. The dataset has no explicit product ratings, so purchase history is used as implicit feedback.
 
-Since the dataset does not contain explicit product ratings, purchase history is used as implicit feedback.
+Three recommendation approaches are compared:
 
-The application provides three recommendation approaches:
-
-- Popularity-Based Recommendation
+- Popularity-Based Recommendation (evaluation baseline)
 - Item-Based Collaborative Filtering
 - Matrix Factorization using Truncated SVD
 
-An interactive Streamlit dashboard allows users to explore similar products, generate personalised recommendations and compare model performance.
+The Streamlit dashboard offers item-based collaborative filtering and SVD for generating recommendations.
 
-## 2. Technologies Used
+## 2. Application Features
+
+| Page | What it does |
+|---|---|
+| Dashboard | Shows customer, product and transaction counts and a dataset preview |
+| Similar Products | Finds 3 to 10 products similar to a selected product |
+| Customer Insights | Shows purchase history and recommends products using either model |
+| Model Analytics | Compares Hit Rate @ 5 and Hit Rate @ 10 across models |
+
+## 3. Technologies Used
 
 - Python
 - Pandas and NumPy
@@ -25,17 +32,26 @@ An interactive Streamlit dashboard allows users to explore similar products, gen
 - Matplotlib
 - Pytest
 
-## 3. Dataset
+## 4. Project Structure
+
+```text
+ecommerce-recommender/
+├── app.py                  # Streamlit dashboard
+├── evaluate_models.py      # Model evaluation
+├── model_comparison.csv    # Evaluation results
+├── data/
+│   └── Online_Retail.csv   # Not included in the repository
+└── src/
+    └── recommender.py      # Data cleaning and recommendation logic
+```
+
+## 5. Dataset
 
 **Online Retail Dataset**
 
 The dataset contains transaction information, including customer IDs, product descriptions, quantities, invoice details and prices.
 
-Place the downloaded dataset at:
-
-`data/Online_Retail.csv`
-
-The dataset is not included in the GitHub repository because of its size.
+Place the downloaded dataset at `data/Online_Retail.csv`. It is not included in the GitHub repository because of its size.
 
 ### Data Preprocessing
 
@@ -46,9 +62,28 @@ The dataset is not included in the GitHub repository because of its size.
 - Prepared customer and product identifiers.
 - Generated a customer-product purchase matrix.
 
-## 4. Recommendation Algorithms
+## 6. Installation and Usage
 
-### 4.1 Item-Based Collaborative Filtering
+```bash
+# Create and activate a virtual environment (Windows)
+python -m venv venv
+venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Evaluate the models (creates model_comparison.csv)
+python evaluate_models.py
+
+# Start the dashboard
+streamlit run app.py
+```
+
+The app opens at `http://localhost:8501`.
+
+## 7. Recommendation Algorithms
+
+### 7.1 Item-Based Collaborative Filtering
 
 - Creates a customer-product purchase matrix.
 - Calculates product similarity using cosine similarity.
@@ -56,25 +91,41 @@ The dataset is not included in the GitHub repository because of its size.
 - Generates recommendations based on similar products.
 - Excludes products already purchased by the customer.
 
-### 4.2 Matrix Factorization using Truncated SVD
+### 7.2 Matrix Factorization using Truncated SVD
 
-- Decomposes the customer-product matrix into latent factors.
+- Decomposes the customer-product matrix into latent factors (up to 50 components in the app).
 - Identifies hidden relationships between customers and products.
 - Generates customer-product recommendation scores.
 - Recommends products that customers have not previously purchased.
 
-### 4.3 Popularity-Based Baseline
+### 7.3 Popularity-Based Baseline
 
-Uses frequently purchased products to establish a baseline for evaluating recommendation performance.
+Uses frequently purchased products as a baseline for evaluating recommendation performance.
 
-## 5. Model Evaluation
+## 8. Model Evaluation
 
-The project uses a leave-one-out evaluation strategy.
+The project uses a leave-one-out strategy. One purchase is hidden for each selected customer, and each model tries to recommend it using the remaining purchase history.
 
-One purchase is hidden for each selected customer. The models attempt to recommend the hidden product using the remaining purchase history.
-
-**Evaluation configuration:**
 - Customers evaluated: 1,000
-- Hidden purchases: One per selected customer
-- Evaluation metric: Hit Rate @ K
-- Models
+- Hidden purchases: one per customer
+- Metric: Hit Rate @ K (how often the hidden product appears in the top K recommendations)
+
+### Results
+
+| Model | Hit Rate @ 5 | Hit Rate @ 10 |
+|---|---|---|
+| Popularity-Based | TODO | TODO |
+| Item-Based Collaborative Filtering | TODO | TODO |
+| Truncated SVD | TODO | TODO |
+
+## 9. Testing
+
+```bash
+pytest
+```
+
+## 10. Limitations and Future Improvements
+
+- New customers and new products have no purchase history, so the collaborative models cannot personalise for them.
+- Recommendations are less reliable for customers with very few purchases.
+- Possible improvements: a hybrid model using product descriptions, and more evaluation metrics such as Precision@K.
