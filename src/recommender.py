@@ -65,3 +65,19 @@ def recommend_for_customer_svd(matrix, svd_scores, names, customer_id, n=5):
     bought = matrix.columns[matrix.loc[customer_id] == 1]
     top = svd_scores.loc[customer_id].drop(bought).nlargest(n)
     return pd.DataFrame({"product": names[top.index], "score": top.round(2)})
+
+
+# --- Cold start: customers with no purchase history ---
+
+def popular_products(matrix, names, n=5):
+    """Products bought by the most customers, for someone with no history."""
+    top = matrix.sum().sort_values(ascending=False, kind="stable").head(n)
+    return pd.DataFrame({"product": names[top.index], "score": top.astype(int)})
+
+
+# --- Product search ---
+
+def search_products(labels, query):
+    """Labels containing every word of the query, ignoring case."""
+    words = query.lower().split()
+    return [label for label in labels if all(w in label.lower() for w in words)]

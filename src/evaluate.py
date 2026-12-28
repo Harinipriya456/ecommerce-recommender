@@ -67,3 +67,32 @@ def hit_rate_at_k_svd(train, hidden, svd_scores, k=10):
         return 0.0, 0.0
 
     return svd_hits / total, pop_hits / total
+
+
+# --- Precision@K ---
+
+def holdout_split(matrix, n_customers=1000, n_hidden=3, min_items=8, seed=42):
+    """Hide several purchases per customer. Returns (train_matrix, hidden)."""
+    rng = np.random.default_rng(seed)
+    counts = matrix.sum(axis=1)
+    eligible = counts[counts >= min_items].index
+    sample = rng.choice(eligible, size=min(n_customers, len(eligible)), replace=False)
+
+    train = matrix.copy()
+    hidden = {}
+    for cust in sample:
+        bought = matrix.columns[matrix.loc[cust] == 1]
+        items = rng.choice(bought, size=n_hidden, replace=False)
+        train.loc[cust, items] = 0
+        hidden[cust] = set(items)
+    return train, hidden
+
+
+def precision_at_k(train, hidden, score_fn, k=10):
+    """Average share of the top k recommendations that are hidden purchases."""
+    total = 0.0
+    for cust, items in hidden.items():
+        known = train.columns[train.loc[cust] == 1]
+        top = score_fn(cust, known).drop(known, errors="ignore").nlargest(k).index
+        total += len(items.intersection(top)) / k
+    return total / len(hidden) if hidden else 0.0

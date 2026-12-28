@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 from src.recommender import (
@@ -11,7 +10,9 @@ from src.recommender import (
 from src.evaluate import (
     leave_one_out_split,
     hit_rate_at_k,
-    hit_rate_at_k_svd
+    hit_rate_at_k_svd,
+    holdout_split,
+    precision_at_k
 )
 
 
@@ -119,3 +120,40 @@ print(results.round(2).to_string(index=False))
 results.to_csv("model_comparison.csv", index=False)
 
 print("\nResults saved to model_comparison.csv")
+
+
+# 9. Precision@K: hide 3 purchases per customer and rebuild the models
+print("\nEvaluating Precision@K...")
+
+p_train, p_hidden = holdout_split(matrix, n_customers=1000, n_hidden=3, seed=42)
+
+p_sim = build_similarity(p_train)
+
+p_svd = build_svd_scores(
+    p_train,
+    n_components=min(50, min(p_train.shape) - 1),
+    seed=42
+)
+
+popularity = p_train.sum()
+
+scorers = {
+    "Popularity Baseline": lambda cust, known: popularity,
+    "Item-Based Collaborative Filtering": lambda cust, known: p_sim[known].sum(axis=1),
+    "SVD Matrix Factorization": lambda cust, known: p_svd.loc[cust]
+}
+
+precision = pd.DataFrame([
+    {
+        "Model": name,
+        "Precision @ 5": precision_at_k(p_train, p_hidden, fn, k=5) * 100,
+        "Precision @ 10": precision_at_k(p_train, p_hidden, fn, k=10) * 100
+    }
+    for name, fn in scorers.items()
+])
+
+print(precision.round(2).to_string(index=False))
+
+precision.to_csv("precision_comparison.csv", index=False)
+
+print("\nResults saved to precision_comparison.csv")

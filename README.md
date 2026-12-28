@@ -19,8 +19,8 @@ The Streamlit dashboard offers item-based collaborative filtering and SVD for ge
 | Page | What it does |
 |---|---|
 | Dashboard | Shows customer, product and transaction counts and a dataset preview |
-| Similar Products | Finds 3 to 10 products similar to a selected product |
-| Customer Insights | Shows purchase history and recommends products using either model |
+| Similar Products | Searches by description or code and finds 3 to 10 products similar to a selected product |
+| Customer Insights | Shows purchase history and recommends products using either model; shows best sellers for new customers |
 | Model Analytics | Compares Hit Rate @ 5 and Hit Rate @ 10 across models |
 
 ## 3. Technologies Used
@@ -127,6 +127,10 @@ The project uses a leave-one-out strategy. One purchase is hidden for each selec
 
 Item-based filtering performs slightly better at K=5, while SVD performs better at K=10. Both are well above the popularity baseline.
 
+### Precision@K
+
+A second test hides 3 purchases per customer and measures the share of the top K recommendations that are among them. Running `python evaluate_models.py` saves the results to `precision_comparison.csv`, shown on the Model Analytics page.
+
 ## 9. Testing
 
 ```bash
@@ -135,6 +139,6 @@ pytest
 
 ## 10. Limitations and Future Improvements
 
-- New customers and new products have no purchase history, so the collaborative models cannot personalise for them.
+- New customers get popular products rather than personalised ones; new products with no purchases cannot be recommended.
 - Recommendations are less reliable for customers with very few purchases.
-- Possible improvements: a hybrid model using product descriptions, and more evaluation metrics such as Precision@K.
+- Possible improvements: a hybrid model using product descriptions, and more evaluation metrics such as Recall@K.

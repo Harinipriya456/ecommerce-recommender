@@ -11,6 +11,8 @@ from src.recommender import (
     similar_products,
     recommend_for_customer,
     recommend_for_customer_svd,
+    popular_products,
+    search_products,
 )
 
 
@@ -306,7 +308,12 @@ with st.sidebar:
 # 6. PRODUCT CARD FUNCTION
 # =====================================================
 
-def display_product_cards(recommendations, score_column):
+def display_product_cards(
+    recommendations,
+    score_column,
+    score_label="Recommendation Score",
+    score_format=".3f"
+):
 
     if recommendations is None or recommendations.empty:
 
@@ -345,11 +352,11 @@ def display_product_cards(recommendations, score_column):
                     </div>
 
                     <div class="score-value">
-                        {score:.3f}
+                        {score:{score_format}}
                     </div>
 
                     <div class="product-code">
-                        Recommendation Score
+                        {score_label}
                     </div>
 
                 </div>
@@ -513,9 +520,24 @@ elif st.session_state["page"] == "🛍️ Similar Products":
         for code in matrix.columns
     }
 
+    query = st.text_input(
+        "Search by description or stock code",
+        placeholder="e.g. lunch bag"
+    )
+
+    matches = search_products(sorted(labels.keys()), query)
+
+    if matches:
+
+        st.caption(f"{len(matches):,} matching products")
+
+    else:
+
+        st.warning("No products match your search. Try a different word.")
+
     choice = st.selectbox(
         "Select a product",
-        sorted(labels.keys())
+        matches
     )
 
     n = st.slider(
@@ -524,7 +546,7 @@ elif st.session_state["page"] == "🛍️ Similar Products":
         key="similar_n"
     )
 
-    if st.button("✨ Find Similar Products"):
+    if st.button("✨ Find Similar Products", disabled=choice is None):
 
         recommendations = similar_products(
             item_sim,
@@ -534,8 +556,9 @@ elif st.session_state["page"] == "🛍️ Similar Products":
         )
 
         st.session_state["similar_results"] = recommendations
+        st.session_state["similar_key"] = (choice, n)
 
-    if "similar_results" in st.session_state:
+    if st.session_state.get("similar_key") == (choice, n):
 
         display_product_cards(
             st.session_state["similar_results"],
@@ -578,102 +601,128 @@ elif st.session_state["page"] == "👤 Customer Insights":
 
     st.subheader("Customer Recommendation Centre")
 
-    customer = st.selectbox(
-        "Select Customer ID",
-        list(matrix.index)
-    )
+    new_customer = st.toggle("New customer (no purchase history)")
 
-    n = st.slider(
-        "Number of recommendations",
-        3, 10, 5,
-        key="customer_n"
-    )
+    if new_customer:
 
-    model_choice = st.radio(
-        "Choose Recommendation Model",
-        [
-            "Item-Based Collaborative Filtering",
-            "SVD Matrix Factorization"
-        ],
-        horizontal=True
-    )
-
-    history = matrix.columns[
-        matrix.loc[customer] == 1
-    ]
-
-    st.divider()
-
-    st.subheader("📌 Customer Overview")
-
-    col1, col2 = st.columns(2)
-
-    col1.metric("Customer ID", str(customer))
-
-    col2.metric("Products Purchased", len(history))
-
-    if len(history) < 3:
-
-        st.warning(
-            "This customer has very little purchase history. "
-            "Recommendations may be less reliable."
+        st.info(
+            "There is no history to learn from yet, so these are "
+            "the products bought by the most customers."
         )
 
-    st.markdown("### Previously Purchased Products")
+        n = st.slider(
+            "Number of recommendations",
+            3, 10, 5,
+            key="new_customer_n"
+        )
 
-    previous_products = names.reindex(history).dropna().tolist()
-
-    if previous_products:
-
-        st.write(
-            ", ".join(
-                str(x).title()
-                for x in previous_products[:15]
-            )
+        display_product_cards(
+            popular_products(matrix, names, n),
+            "score",
+            score_label="Customers who bought this",
+            score_format=",.0f"
         )
 
     else:
 
-        st.info("No purchase history available.")
+        customer = st.selectbox(
+            "Select Customer ID",
+            list(matrix.index)
+        )
 
-    st.divider()
+        n = st.slider(
+            "Number of recommendations",
+            3, 10, 5,
+            key="customer_n"
+        )
 
-    if st.button("✨ Generate Recommendations"):
+        model_choice = st.radio(
+            "Choose Recommendation Model",
+            [
+                "Item-Based Collaborative Filtering",
+                "SVD Matrix Factorization"
+            ],
+            horizontal=True
+        )
 
-        if model_choice == "Item-Based Collaborative Filtering":
+        history = matrix.columns[
+            matrix.loc[customer] == 1
+        ]
 
-            recommendations = recommend_for_customer(
-                matrix,
-                item_sim,
-                names,
-                customer,
-                n
+        st.divider()
+
+        st.subheader("📌 Customer Overview")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric("Customer ID", str(customer))
+
+        col2.metric("Products Purchased", len(history))
+
+        if len(history) < 3:
+
+            st.warning(
+                "This customer has very little purchase history. "
+                "Recommendations may be less reliable."
+            )
+
+        st.markdown("### Previously Purchased Products")
+
+        previous_products = names.reindex(history).dropna().tolist()
+
+        if previous_products:
+
+            st.write(
+                ", ".join(
+                    str(x).title()
+                    for x in previous_products[:15]
+                )
             )
 
         else:
 
-            recommendations = recommend_for_customer_svd(
-                matrix,
-                svd_scores,
-                names,
-                customer,
-                n
+            st.info("No purchase history available.")
+
+        st.divider()
+
+        if st.button("✨ Generate Recommendations"):
+
+            if model_choice == "Item-Based Collaborative Filtering":
+
+                recommendations = recommend_for_customer(
+                    matrix,
+                    item_sim,
+                    names,
+                    customer,
+                    n
+                )
+
+            else:
+
+                recommendations = recommend_for_customer_svd(
+                    matrix,
+                    svd_scores,
+                    names,
+                    customer,
+                    n
+                )
+
+            st.session_state["customer_results"] = recommendations
+
+            st.session_state["customer_model"] = model_choice
+
+            st.session_state["customer_key"] = (customer, model_choice, n)
+
+        if st.session_state.get("customer_key") == (customer, model_choice, n):
+
+            st.info(
+                f"Model: {st.session_state['customer_model']}"
             )
 
-        st.session_state["customer_results"] = recommendations
-
-        st.session_state["customer_model"] = model_choice
-
-    if "customer_results" in st.session_state:
-
-        st.info(
-            f"Model: {st.session_state['customer_model']}"
-        )
-
-        display_product_cards(
-            st.session_state["customer_results"],
-            "score"
-        )
+            display_product_cards(
+                st.session_state["customer_results"],
+                "score"
+            )
 
 
 # =====================================================
@@ -776,6 +825,25 @@ elif st.session_state["page"] == "📊 Model Analytics":
                 )
 
                 st.divider()
+
+                precision_path = Path(__file__).parent / "precision_comparison.csv"
+
+                if precision_path.exists():
+
+                    st.subheader("Precision @ K")
+
+                    st.write(
+                        "Share of recommended products that were hidden "
+                        "purchases, with 3 purchases hidden per customer."
+                    )
+
+                    st.dataframe(
+                        pd.read_csv(precision_path).round(2),
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                    st.divider()
 
                 st.subheader("Understanding the Models")
 
