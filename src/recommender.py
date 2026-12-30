@@ -38,7 +38,7 @@ def product_names(df):
 
 def similar_products(item_sim, names, stock_code, n=5):
     """Products most often bought by the same customers as `stock_code`."""
-    scores = item_sim[stock_code].sort_values(ascending=False)[1:n + 1]
+    scores = item_sim[stock_code].drop(stock_code).sort_values(ascending=False).head(n)
     return pd.DataFrame({"product": names[scores.index], "similarity": scores.round(3)})
 
 

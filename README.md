@@ -21,7 +21,7 @@ The Streamlit dashboard offers item-based collaborative filtering, SVD and a hyb
 |---|---|
 | Dashboard | Shows customer, product and transaction counts and a dataset preview |
 | Similar Products | Searches by description or code and finds 3 to 10 products similar to a selected product |
-| Customer Insights | Shows purchase history and recommends products using either model; shows best sellers for new customers |
+| Customer Insights | Shows purchase history and recommends products using any of the three models; shows best sellers for new customers |
 | Model Analytics | Compares Hit Rate @ 5 and Hit Rate @ 10 across models |
 
 ## 3. Technologies Used
@@ -30,6 +30,7 @@ The Streamlit dashboard offers item-based collaborative filtering, SVD and a hyb
 - Pandas and NumPy
 - Scikit-learn
 - Streamlit
+- FastAPI, Uvicorn and Requests
 - Matplotlib
 - Pytest
 
@@ -38,6 +39,7 @@ The Streamlit dashboard offers item-based collaborative filtering, SVD and a hyb
 ```text
 ecommerce-recommender/
 ├── app.py                  # Streamlit dashboard
+├── api.py                  # FastAPI backend
 ├── evaluate_models.py      # Model evaluation
 ├── model_comparison.csv    # Evaluation results
 ├── visualize_results.py    # Result charts
@@ -78,16 +80,31 @@ venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
-pip install matplotlib pytest   # for charts and tests
 
 # Evaluate the models (creates model_comparison.csv)
 python evaluate_models.py
 
-# Start the dashboard
-streamlit run app.py
+# Terminal 1: start the API
+python -m uvicorn api:app
+
+# Terminal 2: start the dashboard
+python -m streamlit run app.py
 ```
 
 The app opens at `http://localhost:8501`.
+
+## API
+
+The Streamlit dashboard gets its recommendations from a FastAPI backend (`api.py`). Interactive docs: `http://127.0.0.1:8000/docs`
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | API status |
+| `GET /popular?n=5` | Best sellers for new customers |
+| `GET /similar/{code}?n=5` | Similar products |
+| `GET /customers/{id}/recommendations?model=hybrid&n=5` | Customer recommendations (`item`, `svd` or `hybrid`) |
+
+`n` must be between 1 and 20 (otherwise 422). Unknown product codes or customer IDs return 404, and an unknown model returns 400.
 
 ## 7. Recommendation Algorithms
 
@@ -149,7 +166,7 @@ Each model's scores are scaled to 0-1 and averaged with equal weight. Run `pytho
 ## 9. Testing
 
 ```bash
-pytest
+python -m pytest
 ```
 
 ## 10. Limitations and Future Improvements

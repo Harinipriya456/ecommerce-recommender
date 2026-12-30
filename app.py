@@ -1,3 +1,7 @@
+import os
+from urllib.parse import quote
+
+import requests
 import streamlit as st
 import pandas as pd
 from pathlib import Path
@@ -5,15 +9,8 @@ from pathlib import Path
 from src.recommender import (
     load_and_clean,
     build_matrix,
-    build_similarity,
-    build_svd_scores,
     product_names,
-    similar_products,
-    recommend_for_customer,
-    recommend_for_customer_svd,
-    popular_products,
     search_products,
-    recommend_for_customer_hybrid,
 )
 
 
@@ -190,6 +187,31 @@ def render_html(html):
 
 
 # =====================================================
+# API CLIENT
+# =====================================================
+
+API_URL = os.getenv("SHOPSENSE_API_URL", "http://localhost:8000")
+
+
+def fetch(path, score_column="score", **params):
+    """Get recommendations from the API. Shows a message and returns None on failure."""
+    try:
+        response = requests.get(f"{API_URL}{path}", params=params, timeout=120)
+    except requests.RequestException:
+        st.error("Cannot reach the recommendation API. Start it with: uvicorn api:app")
+        return None
+    if not response.ok:
+        try:
+            detail = response.json().get("detail", response.reason)
+        except ValueError:
+            detail = response.reason
+        st.error(f"Request failed ({response.status_code}): {detail}")
+        return None
+    frame = pd.DataFrame(response.json(), columns=["code", "product", "score"])
+    return frame.set_index("code").rename(columns={"score": score_column})
+
+
+# =====================================================
 # 3. LOAD DATA AND BUILD MODELS
 # =====================================================
 
@@ -204,35 +226,26 @@ def load_model():
 
     matrix = build_matrix(df)
 
-    item_sim = build_similarity(matrix)
-
     names = product_names(df)
 
-    n_components = min(50, min(matrix.shape) - 1)
-
-    if n_components < 1:
-        raise ValueError("Insufficient data for SVD.")
-
-    svd_scores = build_svd_scores(
-        matrix,
-        n_components=n_components,
-        seed=42
-    )
-
-    return df, matrix, item_sim, names, svd_scores
+    return df, matrix, names
 
 
 try:
 
     with st.spinner("Loading ShopSense recommendation engine..."):
 
-        df, matrix, item_sim, names, svd_scores = load_model()
+        df, matrix, names = load_model()
+
+except FileNotFoundError:
+
+    st.error("Dataset not found. Place it at data/Online_Retail.csv and reload.")
+
+    st.stop()
 
 except Exception as e:
 
-    st.error("Unable to load the recommendation system.")
-
-    st.exception(e)
+    st.error(f"Unable to load the dataset: {e}")
 
     st.stop()
 
@@ -549,15 +562,12 @@ elif st.session_state["page"] == "🛍️ Similar Products":
 
     if st.button("✨ Find Similar Products", disabled=choice is None):
 
-        recommendations = similar_products(
-            item_sim,
-            names,
-            labels[choice],
-            n
+        recommendations = fetch(
+            f"/similar/{quote(str(labels[choice]))}", "similarity", n=n
         )
 
         st.session_state["similar_results"] = recommendations
-        st.session_state["similar_key"] = (choice, n)
+        st.session_state["similar_key"] = (choice, n) if recommendations is not None else None
 
     if st.session_state.get("similar_key") == (choice, n):
 
@@ -617,12 +627,16 @@ elif st.session_state["page"] == "👤 Customer Insights":
             key="new_customer_n"
         )
 
-        display_product_cards(
-            popular_products(matrix, names, n),
-            "score",
-            score_label="Customers who bought this",
-            score_format=",.0f"
-        )
+        popular = fetch("/popular", n=n)
+
+        if popular is not None:
+
+            display_product_cards(
+                popular,
+                "score",
+                score_label="Customers who bought this",
+                score_format=",.0f"
+            )
 
     else:
 
@@ -689,42 +703,23 @@ elif st.session_state["page"] == "👤 Customer Insights":
 
         if st.button("✨ Generate Recommendations"):
 
-            if model_choice == "Item-Based Collaborative Filtering":
+            model = {
+                "Item-Based Collaborative Filtering": "item",
+                "SVD Matrix Factorization": "svd",
+                "Hybrid (Item + SVD)": "hybrid",
+            }[model_choice]
 
-                recommendations = recommend_for_customer(
-                    matrix,
-                    item_sim,
-                    names,
-                    customer,
-                    n
-                )
-
-            elif model_choice == "Hybrid (Item + SVD)":
-
-                recommendations = recommend_for_customer_hybrid(
-                    matrix,
-                    item_sim,
-                    svd_scores,
-                    names,
-                    customer,
-                    n
-                )
-
-            else:
-
-                recommendations = recommend_for_customer_svd(
-                    matrix,
-                    svd_scores,
-                    names,
-                    customer,
-                    n
-                )
+            recommendations = fetch(
+                f"/customers/{customer}/recommendations", model=model, n=n
+            )
 
             st.session_state["customer_results"] = recommendations
 
             st.session_state["customer_model"] = model_choice
 
-            st.session_state["customer_key"] = (customer, model_choice, n)
+            st.session_state["customer_key"] = (
+                (customer, model_choice, n) if recommendations is not None else None
+            )
 
         if st.session_state.get("customer_key") == (customer, model_choice, n):
 
