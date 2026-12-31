@@ -1,4 +1,4 @@
-import os
+﻿import os
 from urllib.parse import quote
 
 import requests
@@ -190,7 +190,7 @@ def render_html(html):
 # API CLIENT
 # =====================================================
 
-API_URL = os.getenv("SHOPSENSE_API_URL", "http://localhost:8000")
+API_URL = os.getenv("SHOPSENSE_API_URL", "http://127.0.0.1:8000")
 
 
 def fetch(path, score_column="score", **params):

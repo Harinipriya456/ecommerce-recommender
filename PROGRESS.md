@@ -47,3 +47,21 @@ Evaluation metric: Hit Rate @ K
 ### 4. Current Project Status
 
 The core recommendation system, evaluation pipeline and
+## 30-31 December 2026
+
+### Completed
+- Added a FastAPI backend for best sellers, similar products and customer recommendations.
+- Connected the Streamlit dashboard to the API.
+- Added input validation and error messages.
+- Fixed the bug where a product could appear in its own similar list.
+- Added API tests (12 tests in total).
+- Updated the README with API details and screenshots.
+
+### Challenges
+- Activating the virtual environment in PowerShell and running from the correct project folder.
+- Connecting the dashboard to the API.
+
+### Pending
+- Deploy the application.
+- Check for non-product items, such as postage, in recommendations.
+- Load the dropdown data through the API.

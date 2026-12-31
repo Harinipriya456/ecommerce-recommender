@@ -93,6 +93,14 @@ python -m streamlit run app.py
 
 The app opens at `http://localhost:8501`.
 
+## Screenshots
+
+### Similar Products
+![Similar products](screenshots/01-similar-products.png)
+
+### Customer Insights
+![Customer recommendations](screenshots/02-customer-insights.png)
+
 ## API
 
 The Streamlit dashboard gets its recommendations from a FastAPI backend (`api.py`). Interactive docs: `http://127.0.0.1:8000/docs`
